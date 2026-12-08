@@ -28,21 +28,26 @@ interface PricingTier {
   ctaPrice: string;
 }
 
-const REGIONAL_PRICING: Record<'CA' | 'AE' | 'IN' | 'DEFAULT', PricingTier> = {
+const REGIONAL_PRICING: Record<'CA' | 'AE' | 'IN' | 'US' | 'DEFAULT', PricingTier> = {
   CA: {
     currency: 'CAD',
-    headlinePrice: 'CAD 399',
-    ctaPrice: 'CAD 399',
+    headlinePrice: '$499',
+    ctaPrice: '$499',
   },
   AE: {
     currency: 'AED',
-    headlinePrice: 'AED 799',
-    ctaPrice: 'AED 799',
+    headlinePrice: 'AED899',
+    ctaPrice: 'AED899',
   },
   IN: {
     currency: 'INR',
-    headlinePrice: 'Rs.6999/-',
+    headlinePrice: '₹6999/-',
     ctaPrice: '₹6999/-',
+  },
+  US: {
+    currency: 'USD',
+    headlinePrice: '$399',
+    ctaPrice: '$399',
   },
   DEFAULT: {
     currency: 'USD',
@@ -231,7 +236,9 @@ async function startServer() {
           ? REGIONAL_PRICING.AE
           : country === 'IN'
             ? REGIONAL_PRICING.IN
-            : REGIONAL_PRICING.DEFAULT;
+            : country === 'US'
+              ? REGIONAL_PRICING.US
+              : REGIONAL_PRICING.DEFAULT;
 
     res.status(200).json({
       country: country ?? 'UNKNOWN',

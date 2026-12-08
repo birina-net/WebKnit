@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Menu, X } from 'lucide-react';
 
-const NAV_LINKS = [
+const NAV_LINKS: { label: string; href: string; external?: boolean }[] = [
+  { label: 'Home', href: 'https://webknit.in/', external: true },
   { label: 'Work', href: '#work' },
   { label: 'Capabilities', href: '#capabilities' },
   { label: 'Contact', href: '#contact' },
@@ -49,6 +50,8 @@ export function Navbar({ onStartProject }: NavbarProps) {
             <a
               key={item.href}
               href={item.href}
+              target={item.external ? '_blank' : undefined}
+              rel={item.external ? 'noopener noreferrer' : undefined}
               className="text-sm font-medium text-[#9DB5B9] transition-colors duration-150 hover:text-[#F4F7F7] hover:underline hover:underline-offset-8 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4F56B] focus-visible:ring-offset-2 focus-visible:ring-offset-[#021517]"
             >
               {item.label}
@@ -86,6 +89,8 @@ export function Navbar({ onStartProject }: NavbarProps) {
               <a
                 key={item.href}
                 href={item.href}
+                target={item.external ? '_blank' : undefined}
+                rel={item.external ? 'noopener noreferrer' : undefined}
                 onClick={handleLinkClick}
                 className="py-2 text-base font-medium text-[#F4F7F7] border-b border-[#20454C]/50 last:border-b-0"
               >
