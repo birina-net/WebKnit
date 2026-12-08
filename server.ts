@@ -153,12 +153,15 @@ function getHeaderCountryCode(req: Request): string | null {
     'cloudfront-viewer-country',
     'x-appengine-country',
     'x-country-code',
+    'x-client-country',
+    'x-geo-country',
   ];
 
   for (const header of candidateHeaders) {
     const raw = req.headers[header];
-    if (typeof raw === 'string') {
-      const code = raw.trim().toUpperCase();
+    const value = Array.isArray(raw) ? raw[0] : raw;
+    if (typeof value === 'string') {
+      const code = value.trim().toUpperCase();
       if (/^[A-Z]{2}$/.test(code) && code !== 'XX' && code !== 'T1' && code !== 'ZZ') {
         return code;
       }
@@ -167,32 +170,62 @@ function getHeaderCountryCode(req: Request): string | null {
   return null;
 }
 
-async function detectCountryFromRequest(req: Request): Promise<string | null> {
-  const headerCountry = getHeaderCountryCode(req);
-  if (headerCountry) {
-    return headerCountry;
+function extractCandidateIps(req: Request): string[] {
+  const candidateIps: string[] = [];
+
+  const singleIpHeaders = ['cf-connecting-ip', 'true-client-ip', 'fastly-client-ip', 'x-real-ip'];
+  for (const header of singleIpHeaders) {
+    const raw = req.headers[header];
+    const value = Array.isArray(raw) ? raw[0] : raw;
+    if (typeof value === 'string' && value.trim().length > 0) {
+      candidateIps.push(normalizeIp(value));
+    }
   }
 
   const forwarded = req.headers['x-forwarded-for'];
-  const candidateIps: string[] = [];
-  if (typeof forwarded === 'string' && forwarded.length > 0) {
-    for (const part of forwarded.split(',')) {
-      candidateIps.push(normalizeIp(part));
+  const forwardedList = Array.isArray(forwarded) ? forwarded : forwarded ? [forwarded] : [];
+  for (const entry of forwardedList) {
+    for (const part of entry.split(',')) {
+      if (part.trim().length > 0) {
+        candidateIps.push(normalizeIp(part));
+      }
     }
   }
+
+  const rfcForwarded = req.headers['forwarded'];
+  if (typeof rfcForwarded === 'string' && rfcForwarded.length > 0) {
+    const matches = rfcForwarded.matchAll(/for=(?:"?\[?)([a-fA-F0-9:.]+)(?:\]?"?)/g);
+    for (const match of matches) {
+      if (match[1]) {
+        candidateIps.push(normalizeIp(match[1]));
+      }
+    }
+  }
+
   if (req.socket.remoteAddress) {
     candidateIps.push(normalizeIp(req.socket.remoteAddress));
   }
 
-  const publicIp = candidateIps.find((ip) => isPublicIp(ip));
+  return candidateIps;
+}
+
+async function detectCountryFromRequest(
+  req: Request
+): Promise<{ country: string | null; source: 'header' | 'ip' | 'none' }> {
+  const headerCountry = getHeaderCountryCode(req);
+  if (headerCountry) {
+    return { country: headerCountry, source: 'header' };
+  }
+
+  const publicIp = extractCandidateIps(req).find((ip) => isPublicIp(ip));
   if (!publicIp) {
-    return null;
+    return { country: null, source: 'none' };
   }
 
   const now = Date.now();
   const cached = geoCacheStore.get(publicIp);
   if (cached && cached.expiresAt > now) {
-    return cached.country;
+    return { country: cached.country, source: 'ip' };
   }
 
   try {
@@ -210,14 +243,14 @@ async function detectCountryFromRequest(req: Request): Promise<string | null> {
           country,
           expiresAt: now + GEO_CACHE_TTL_MS,
         });
-        return country;
+        return { country, source: 'ip' };
       }
     }
   } catch {
     // Fall back to default USD pricing when external geo lookup is unavailable
   }
 
-  return null;
+  return { country: null, source: 'none' };
 }
 
 async function startServer() {
@@ -228,7 +261,7 @@ async function startServer() {
   app.get('/api/pricing', async (req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'private, no-store');
 
-    const country = await detectCountryFromRequest(req);
+    const { country, source } = await detectCountryFromRequest(req);
     const tier =
       country === 'CA'
         ? REGIONAL_PRICING.CA
@@ -242,6 +275,7 @@ async function startServer() {
 
     res.status(200).json({
       country: country ?? 'UNKNOWN',
+      source,
       currency: tier.currency,
       headlinePrice: tier.headlinePrice,
       ctaPrice: tier.ctaPrice,

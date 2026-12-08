@@ -12,10 +12,29 @@ interface PricingState {
   ctaPrice: string;
 }
 
+interface PricingApiResponse extends Partial<PricingState> {
+  country?: string;
+  source?: 'header' | 'ip' | 'none';
+}
+
 const DEFAULT_PRICING: PricingState = {
   headlinePrice: '$399',
   ctaPrice: '$399',
 };
+
+function getPricingForCountry(countryCode: string): PricingState {
+  switch (countryCode.trim().toUpperCase()) {
+    case 'IN':
+      return { headlinePrice: '₹6999/-', ctaPrice: '₹6999/-' };
+    case 'AE':
+      return { headlinePrice: 'AED899', ctaPrice: 'AED899' };
+    case 'CA':
+      return { headlinePrice: '$499', ctaPrice: '$499' };
+    case 'US':
+    default:
+      return DEFAULT_PRICING;
+  }
+}
 
 const MARQUEE_ITEMS = [
   'SEO/AEO Optimised Websites',
@@ -33,24 +52,62 @@ export function HeroSection({ onExploreWork }: HeroSectionProps) {
   useEffect(() => {
     let active = true;
 
-    fetch('/api/pricing')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: Partial<PricingState> | null) => {
-        if (
-          active &&
-          data &&
-          typeof data.headlinePrice === 'string' &&
-          typeof data.ctaPrice === 'string'
-        ) {
-          setPricing({
-            headlinePrice: data.headlinePrice,
-            ctaPrice: data.ctaPrice,
-          });
+    async function loadRegionalPricing() {
+      let serverData: PricingApiResponse | null = null;
+
+      try {
+        const res = await fetch('/api/pricing', { cache: 'no-store' });
+        if (res.ok) {
+          serverData = (await res.json()) as PricingApiResponse;
         }
-      })
-      .catch(() => {
-        // Retain default pricing if geolocation lookup fails
-      });
+      } catch {
+        // Ignore and try browser geolocation fallback
+      }
+
+      if (
+        active &&
+        serverData?.source === 'header' &&
+        typeof serverData.headlinePrice === 'string' &&
+        typeof serverData.ctaPrice === 'string'
+      ) {
+        setPricing({
+          headlinePrice: serverData.headlinePrice,
+          ctaPrice: serverData.ctaPrice,
+        });
+        return;
+      }
+
+      // Direct browser IP lookup ensures accuracy behind preview/local proxies
+      try {
+        const geoRes = await fetch('https://api.country.is/', {
+          cache: 'no-store',
+          signal: AbortSignal.timeout(3000),
+        });
+        if (geoRes.ok) {
+          const geoData = (await geoRes.json()) as { country?: unknown };
+          if (active && typeof geoData.country === 'string' && /^[A-Z]{2}$/i.test(geoData.country)) {
+            setPricing(getPricingForCountry(geoData.country));
+            return;
+          }
+        }
+      } catch {
+        // Fall back to server IP detection or USD default
+      }
+
+      if (
+        active &&
+        serverData &&
+        typeof serverData.headlinePrice === 'string' &&
+        typeof serverData.ctaPrice === 'string'
+      ) {
+        setPricing({
+          headlinePrice: serverData.headlinePrice,
+          ctaPrice: serverData.ctaPrice,
+        });
+      }
+    }
+
+    loadRegionalPricing();
 
     return () => {
       active = false;
