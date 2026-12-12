@@ -2,7 +2,8 @@ export type ProjectCategory =
   | 'All Work'
   | 'E-Commerce'
   | 'Immigration & CBI'
-  | 'Brand Flagships';
+  | 'Brand Flagships'
+  | 'Restaurant';
 
 export interface ProjectMetric {
   value: string;
@@ -28,6 +29,7 @@ export interface PortfolioProject {
   metrics: ProjectMetric[];
   image?: string;
   imageAlt?: string;
+  url?: string;
   visualVariant?: 'vellum' | 'helix';
 }
 
@@ -65,6 +67,7 @@ export const HERO_METRICS = [
 
 export const PORTFOLIO_CATEGORIES: ProjectCategory[] = [
   'All Work',
+  'Restaurant',
   'E-Commerce',
   'Immigration & CBI',
   'Brand Flagships',
@@ -74,13 +77,13 @@ export const PORTFOLIO_PROJECTS: PortfolioProject[] = [
   {
     id: 'aura-audio',
     index: '01',
-    title: 'Birina Handmade®',
-    client: 'Birina Handmade®',
-    category: 'E-Commerce',
-    year: '2017',
+    title: 'Molly Restro & Sports Bar',
+    client: 'Molly Restro & Sports Bar',
+    category: 'Restaurant',
+    year: '2026',
     duration: '12 Weeks',
     featured: true,
-    summary: 'Authentic Assamese Gamosa eCommerce Website',
+    summary: 'Resto & Sports Bar in Dubai, UAE',
     challenge:
       'Aura’s legacy monolithic storefront suffered a 4.2s mobile load time and forced audiophiles to cross-reference PDF spec sheets before purchasing compatible preamp and DAC modules.',
     architecture:
@@ -90,14 +93,15 @@ export const PORTFOLIO_PROJECTS: PortfolioProject[] = [
       'Interactive Rack & Module Configurator',
       'Design System & Checkout Flow',
     ],
-    stack: ['React 19', 'TypeScript', 'Edge SSR', 'Wix Storefront'],
+    stack: ['React 19', 'TypeScript', 'Edge SSR'],
     metrics: [
-      { value: '+164%', label: 'Checkout Conversion', context: '90 days post-launch' },
+      { value: '+164%', label: 'Advance Booking', context: '90 days post-launch' },
       { value: '0.38s', label: 'Global LCP', context: 'P75 mobile benchmark' },
       { value: '3.1x', label: 'Multi-Module Carts', context: 'Up from 1.2 modules avg.' },
     ],
-    image: '/assets/aistudio/Birina_Handmade_Textile_Showcase_e6a9c513.png',
-    imageAlt: 'Birina Handmade Assamese handwoven textile showcase on brass stand with woven border pattern',
+    image: '/assets/aistudio/image_7ae48412.png',
+    imageAlt: 'Molly Restro & Sports Bar Dubai website hero showcase featuring Food. Drinks. Game Day.',
+    url: 'https://www.webknit.co.in/',
   },
   {
     id: 'kestrel-treasury',

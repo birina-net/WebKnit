@@ -274,19 +274,41 @@ export function PortfolioSection() {
                     }`}
                   >
                     {project.image && !failedImages[project.id] ? (
-                      <>
-                        <img
-                          src={project.image}
-                          alt={project.imageAlt || project.title}
-                          referrerPolicy="no-referrer"
-                          onError={() => markImageFailed(project.id)}
-                          className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.02]"
-                        />
-                        <div
-                          aria-hidden="true"
-                          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#021517]/70 via-transparent to-transparent"
-                        />
-                      </>
+                      project.url ? (
+                        <a
+                          href={project.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={`Visit ${project.title}`}
+                          className="block h-full w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4F56B]"
+                        >
+                          <img
+                            src={project.image}
+                            alt={project.imageAlt || project.title}
+                            referrerPolicy="no-referrer"
+                            onError={() => markImageFailed(project.id)}
+                            className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.02]"
+                          />
+                          <div
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#021517]/70 via-transparent to-transparent"
+                          />
+                        </a>
+                      ) : (
+                        <>
+                          <img
+                            src={project.image}
+                            alt={project.imageAlt || project.title}
+                            referrerPolicy="no-referrer"
+                            onError={() => markImageFailed(project.id)}
+                            className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.02]"
+                          />
+                          <div
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#021517]/70 via-transparent to-transparent"
+                          />
+                        </>
+                      )
                     ) : project.visualVariant === 'vellum' ? (
                       <VellumInteractiveSpecimen />
                     ) : project.visualVariant === 'helix' ? (
